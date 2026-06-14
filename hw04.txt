@@ -1,0 +1,159 @@
+1.
+
+USE `LibraryManagement`;
+DROP TABLE IF EXISTS `borrowed_books`;
+DROP TABLE IF EXISTS `books`;
+DROP TABLE IF EXISTS `authors`;
+DROP TABLE IF EXISTS `genres`;
+DROP TABLE IF EXISTS `users`;
+CREATE TABLE `authors` (`author_id` INT UNSIGNED PRIMARY KEY AUTO_INCREMENT, `author_name` VARCHAR(32) NOT NULL);
+CREATE TABLE `genres` (`genre_id` INT UNSIGNED PRIMARY KEY AUTO_INCREMENT, `genre_name` VARCHAR(32) NOT NULL);
+CREATE TABLE `books` (
+`book_id` INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+`title` VARCHAR(128) NOT NULL,
+`publication_year` SMALLINT UNSIGNED NOT NULL,
+`author_id` INT UNSIGNED NOT NULL,
+FOREIGN KEY (`author_id`) REFERENCES `authors`(`author_id`), 
+`genre_id` INT UNSIGNED NOT NULL,
+FOREIGN KEY (`genre_id`) REFERENCES `genres`(`genre_id`));
+CREATE TABLE `users` (`user_id` INT UNSIGNED PRIMARY KEY AUTO_INCREMENT, `username` VARCHAR(32) NOT NULL, `email` VARCHAR(32));
+CREATE TABLE `borrowed_books` (
+`borrow_id` INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+`book_id` INT UNSIGNED NOT NULL,
+FOREIGN KEY (`book_id`) REFERENCES `books`(`book_id`), 
+`user_id` INT UNSIGNED NOT NULL,
+FOREIGN KEY (`user_id`) REFERENCES `users`(`user_id`),
+`borrow_date` DATE NOT NULL,
+`return_date` DATE);
+
+
+2.
+
+INSERT INTO `authors` (`author_name`) VALUES ('Жюль Верн'), ('Стівен Кінг');
+INSERT INTO `genres` (`genre_name`) VALUES ('Пригоди'), ('Жахи');
+INSERT INTO `books` (`title`, `publication_year`, `author_id`, `genre_id`) VALUES ('Таємничий острів', '1875', 1, 1), ('Довга хода', '1979', 2, 2);
+INSERT INTO `users` (`username`, `email`) VALUES ('Іван', 'ivan@domain.tld'), ('Петро', 'petro@domain.tld');
+INSERT INTO `borrowed_books` (`book_id`, `user_id`, `borrow_date`) VALUES (1, 2, DATE(NOW())), (2, 1, DATE(NOW()));
+
+
+3.
+
+
+USE `dataset`;
+SELECT * FROM
+dataset.orders o
+INNER JOIN `customers` cus ON cus.id = o.customer_id
+INNER JOIN `employees` e ON e.employee_id = o.employee_id
+INNER JOIN `shippers` shp ON shp.id = o.shipper_id
+INNER JOIN `order_details` od ON od.order_id = o.id
+INNER JOIN `products` p ON p.id = od.product_id
+INNER JOIN `suppliers` sup ON sup.id = p.supplier_id
+INNER JOIN `categories` cat ON cat.id = p.category_id;
+
+
+4.1
+
+SELECT COUNT(*) FROM
+dataset.orders o
+INNER JOIN `customers` cus ON cus.id = o.customer_id
+INNER JOIN `employees` e ON e.employee_id = o.employee_id
+INNER JOIN `shippers` shp ON shp.id = o.shipper_id
+INNER JOIN `order_details` od ON od.order_id = o.id
+INNER JOIN `products` p ON p.id = od.product_id
+INNER JOIN `suppliers` sup ON sup.id = p.supplier_id
+INNER JOIN `categories` cat ON cat.id = p.category_id;
+
+// 518
+
+4.2
+SELECT COUNT(*) FROM
+dataset.orders o
+LEFT JOIN `customers` cus ON cus.id = o.customer_id
+LEFT JOIN `employees` e ON e.employee_id = o.employee_id
+LEFT JOIN `shippers` shp ON shp.id = o.shipper_id
+LEFT JOIN `order_details` od ON od.order_id = o.id
+LEFT JOIN `products` p ON p.id = od.product_id
+LEFT JOIN `suppliers` sup ON sup.id = p.supplier_id
+LEFT JOIN `categories` cat ON cat.id = p.category_id;
+
+// 518
+
+Однакова кількість рядків у даному випадку каже про цілісність бази - всі записи у таблицях-словниках є у наявності, тому INNER JOIN не приховує жодного запису через відсутність відповідного рядка у пов'язаних таблицях 
+
+
+4.3
+
+SELECT COUNT(*) FROM
+dataset.orders o
+INNER JOIN `customers` cus ON cus.id = o.customer_id
+INNER JOIN `employees` e ON e.employee_id = o.employee_id
+INNER JOIN `shippers` shp ON shp.id = o.shipper_id
+INNER JOIN `order_details` od ON od.order_id = o.id
+INNER JOIN `products` p ON p.id = od.product_id
+INNER JOIN `suppliers` sup ON sup.id = p.supplier_id
+INNER JOIN `categories` cat ON cat.id = p.category_id
+WHERE o.employee_id > 3 AND o.employee_id <= 10;
+
+* по умовах оператор BETWEEN не підходить, бо він включає у вибірку обидва граничні значення
+
+
+4.4
+
+SELECT cat.name, count(*) as rows_count, AVG(od.quantity) as avg_quantity FROM
+dataset.orders o
+INNER JOIN `customers` cus ON cus.id = o.customer_id
+INNER JOIN `employees` e ON e.employee_id = o.employee_id
+INNER JOIN `shippers` shp ON shp.id = o.shipper_id
+INNER JOIN `order_details` od ON od.order_id = o.id
+INNER JOIN `products` p ON p.id = od.product_id
+INNER JOIN `suppliers` sup ON sup.id = p.supplier_id
+INNER JOIN `categories` cat ON cat.id = p.category_id
+GROUP BY cat.name;
+
+
+4.5
+
+SELECT cat.name, count(*) as rows_count, AVG(od.quantity) as avg_quantity FROM
+dataset.orders o
+INNER JOIN `customers` cus ON cus.id = o.customer_id
+INNER JOIN `employees` e ON e.employee_id = o.employee_id
+INNER JOIN `shippers` shp ON shp.id = o.shipper_id
+INNER JOIN `order_details` od ON od.order_id = o.id
+INNER JOIN `products` p ON p.id = od.product_id
+INNER JOIN `suppliers` sup ON sup.id = p.supplier_id
+INNER JOIN `categories` cat ON cat.id = p.category_id
+GROUP BY cat.name
+HAVING avg_quantity > 21;
+
+
+4.6
+
+SELECT cat.name, count(*) as rows_count, AVG(od.quantity) as avg_quantity FROM
+dataset.orders o
+INNER JOIN `customers` cus ON cus.id = o.customer_id
+INNER JOIN `employees` e ON e.employee_id = o.employee_id
+INNER JOIN `shippers` shp ON shp.id = o.shipper_id
+INNER JOIN `order_details` od ON od.order_id = o.id
+INNER JOIN `products` p ON p.id = od.product_id
+INNER JOIN `suppliers` sup ON sup.id = p.supplier_id
+INNER JOIN `categories` cat ON cat.id = p.category_id
+GROUP BY cat.name
+HAVING avg_quantity > 21
+ORDER BY rows_count DESC;
+
+
+4.7
+
+SELECT cat.name, count(*) as rows_count, AVG(od.quantity) as avg_quantity FROM
+dataset.orders o
+INNER JOIN `customers` cus ON cus.id = o.customer_id
+INNER JOIN `employees` e ON e.employee_id = o.employee_id
+INNER JOIN `shippers` shp ON shp.id = o.shipper_id
+INNER JOIN `order_details` od ON od.order_id = o.id
+INNER JOIN `products` p ON p.id = od.product_id
+INNER JOIN `suppliers` sup ON sup.id = p.supplier_id
+INNER JOIN `categories` cat ON cat.id = p.category_id
+GROUP BY cat.name
+HAVING avg_quantity > 21
+ORDER BY rows_count DESC
+LIMIT 1, 4;
